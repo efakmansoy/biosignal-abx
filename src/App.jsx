@@ -9,6 +9,7 @@ import { EXTRA } from "./lib/strings2.js";
 import { MORE } from "./lib/strings3.js";
 
 const COLORS = { supply: "#b45309", wastewater: "#0f766e", lab: "#5b4db5", rain: "#5b84a8" };
+const ABX_KEYS = ["fluoro", "beta", "macro", "sulfa"];
 const KIND_KEYS = {
   "evsel": "kindDomestic",
   "evsel · yaz nüfusu": "kindSummer",
@@ -186,7 +187,16 @@ export default function App() {
   const [peers, setPeers] = useState({ rows: PEERS_FALLBACK, live: false, turkeyPresent: false });
   const [popup, setPopup] = useState(null);
   const [manualMode, setManualMode] = useState(qp.get("manual") === "1");
-  const [manual, setManual] = useState(null);
+  const [manualBySite, setManualBySite] = useState({});
+  const [abxClass, setAbxClass] = useState(() =>
+    ABX_KEYS.includes(qp.get("abx")) ? qp.get("abx") : ABX_KEYS.includes(persisted.abxClass) ? persisted.abxClass : "fluoro");
+  const [toastMsg, setToastMsg] = useState(null);
+  const toastTimer = useRef(null);
+  const showToast = (msg) => {
+    setToastMsg(msg);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToastMsg(null), 3200);
+  };
   const [demoStep, setDemoStep] = useState(null);
   const [demoAuto, setDemoAuto] = useState(true);
   const rainInflight = useRef(new Set());
@@ -200,8 +210,8 @@ export default function App() {
   }, [lang]);
 
   useEffect(() => {
-    localStorage.setItem("biosignal-state", JSON.stringify({ selectedId, scenario, visible, showBlind, manualMode }));
-  }, [selectedId, scenario, visible, showBlind, manualMode]);
+    localStorage.setItem("biosignal-state", JSON.stringify({ selectedId, scenario, visible, showBlind, manualMode, abxClass }));
+  }, [selectedId, scenario, visible, showBlind, manualMode, abxClass]);
 
   useEffect(() => {
     const ctl = new AbortController();
@@ -240,15 +250,17 @@ export default function App() {
         setSites(list.slice(0, 160));
         setSitesOriginKey("live");
         setOsmMsg({ key: "found", n: list.length });
+        showToast(fill(t.osmFound, { n: list.length }));
         if (!list.some((s) => s.id === selectedId)) setSelectedId(list[0].id);
       } else throw new Error("az");
     } catch {
       setOsmMsg({ key: "fail" });
+      showToast(t.osmFail);
     }
   };
 
   const rainOverride = rainCache[site?.id] || null;
-  const seriesFull = useMemo(() => (site ? generateSeries(site, scenario, rainOverride) : null), [site, scenario, rainOverride]);
+  const seriesFull = useMemo(() => (site ? generateSeries(site, scenario, rainOverride, abxClass) : null), [site, scenario, rainOverride, abxClass]);
   const sliceSeries = (s, end) => ({
     supply: s.supply.slice(0, end + 1), wastewater: s.wastewater.slice(0, end + 1),
     lab: s.lab.slice(0, end + 1), rain: s.rain.slice(0, end + 1),
@@ -268,18 +280,23 @@ export default function App() {
     };
   }, [indexedFull, scrubDay]);
   const datesSliced = dates.slice(0, scrubDay + 1);
-  const result = useMemo(() => (series ? analyze(series) : null), [series]);
+  const result = useMemo(() => (series ? analyze(series, visible) : null), [series, visible]);
   const eventsFull = useMemo(() => (seriesFull ? rollingEvents(seriesFull) : null), [seriesFull]);
 
+  const manual = site ? manualBySite[site.id] || null : null;
   useEffect(() => {
-    if (manualMode && !manual && seriesFull) {
+    if (manualMode && site && !manualBySite[site.id] && seriesFull) {
       const last = (k) => seriesFull[k][seriesFull[k].length - 1];
-      setManual({
-        trace: Math.round(last("wastewater")), supplyDelta: 0,
-        lab: Math.round(last("lab")), rain: Math.round(last("rain")), removal: 50,
-      });
+      setManualBySite((m) => (m[site.id] ? m : {
+        ...m,
+        [site.id]: {
+          trace: Math.round(last("wastewater")), supplyDelta: 0,
+          lab: Math.round(last("lab")), rain: Math.round(last("rain")), removal: 50,
+        },
+      }));
     }
-  }, [manualMode, manual, seriesFull]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [manualMode, site?.id, seriesFull]);
 
   const manualCalc = useMemo(() => {
     if (!manualMode || !manual || !seriesFull) return null;
@@ -299,19 +316,19 @@ export default function App() {
   }, [manualMode, manual, seriesFull, visible]);
 
   const mapSites = useMemo(() => sites.map((s) => {
-    const full = generateSeries(s, scenario, rainCache[s.id] || null);
-    const a = analyze(sliceSeries(full, scrubDay));
+    const full = generateSeries(s, scenario, rainCache[s.id] || null, abxClass);
+    const a = analyze(sliceSeries(full, scrubDay), visible);
     const isManualSite = manualMode && manualCalc && s.id === site?.id;
     const score = isManualSite ? manualCalc.score : a.score;
     const level = score >= 70 ? 3 : score >= 40 ? 1 : 0;
     return { ...s, score, tier: { level, labelKey: level === 3 ? "tier3" : level === 1 ? "tier1" : "tier0" } };
-  }), [sites, scenario, rainCache, scrubDay, manualMode, manualCalc, site?.id]);
+  }), [sites, scenario, rainCache, scrubDay, manualMode, manualCalc, site?.id, visible, abxClass]);
 
   const blinds = useMemo(() => {
     const byId = new Map([...SITES, ...sites].map((s) => [s.id, s]));
-    return BLIND_DEFS.filter((b) => byId.has(b.siteId)).map((b) => {
+    return BLIND_DEFS.filter((b) => byId.has(b.siteId)).map((b, i) => {
       const s = byId.get(b.siteId);
-      return { ...b, lat: s.lat + b.dLat, lon: s.lon + b.dLon };
+      return { ...b, code: `KN-${String(i + 1).padStart(2, "0")}`, lat: s.lat + b.dLat, lon: s.lon + b.dLon };
     });
   }, [sites]);
 
@@ -327,14 +344,19 @@ export default function App() {
     const r0 = result.sScan.find((x) => x.lag === 0)?.r ?? 0;
     const idxMax = (arr) => arr.indexOf(Math.max(...arr));
     const d1 = idxMax(series.supply), d2 = idxMax(series.wastewater), d3 = idxMax(series.lab);
-    let bestRun = null, cur = null;
+    let bestRun = null, cur = null, bestRun3 = null, cur3 = null;
     for (let i = 0; i < datesSliced.length; i++) {
       const both = indexed.supply[i] > 65 && indexed.wastewater[i] > 65;
       if (both) { if (!cur) cur = { from: i, to: i }; else cur.to = i; }
       else { if (cur && (!bestRun || cur.to - cur.from > bestRun.to - bestRun.from)) bestRun = cur; cur = null; }
+      const all3 = both && indexed.lab[i] > 65;
+      if (all3) { if (!cur3) cur3 = { from: i, to: i }; else cur3.to = i; }
+      else { if (cur3 && (!bestRun3 || cur3.to - cur3.from > bestRun3.to - bestRun3.from)) bestRun3 = cur3; cur3 = null; }
     }
     if (cur && (!bestRun || cur.to - cur.from > bestRun.to - bestRun.from)) bestRun = cur;
-    return { r0, rBest: result.sBest.r, lag: result.sBest.lag, close: result.sClose, d1, d2, d3, bestRun };
+    if (cur3 && (!bestRun3 || cur3.to - cur3.from > bestRun3.to - bestRun3.from)) bestRun3 = cur3;
+    const spread = Math.max(d1, d2, d3) - Math.min(d1, d2, d3);
+    return { r0, rBest: result.sBest.r, lag: result.sBest.lag, close: result.sClose, d1, d2, d3, bestRun, bestRun3, spread };
   }, [series, result, indexed, datesSliced]);
   function indexedData(x) { return x && x.supply; }
   const rWord = (r) => r < 0.3 ? t.rWeak : r < 0.6 ? t.rMid : t.rStrong;
@@ -344,6 +366,21 @@ export default function App() {
     flow: site.id % 3 === 0 ? t.covFlowNo : t.covFlowYes,
     qpcr: t.covSimDelayed,
   } : null;
+
+  const activeCount = Object.values(visible).filter(Boolean).length;
+  const abxShort = (t.abxClasses?.[abxClass] || "").split(" (")[0];
+  const rationale = !result ? "" :
+    activeCount < 3 ? fill(t.ratMissing, { a: activeCount, d: 3 }) :
+    result.checks.find((c) => c.key === "wastewater")?.hi && !result.checks.find((c) => c.key === "supply")?.hi
+      ? fill(t.ratUnexplained, { abx: abxShort }) :
+    result.rainLast7 > 12 && !result.checks.find((c) => c.key === "wastewater")?.hi &&
+      (result.checks.find((c) => c.key === "supply")?.hi || result.checks.find((c) => c.key === "lab")?.hi)
+      ? fill(t.ratRain, { mm: result.rainLast7.toFixed(1) }) :
+    result.count >= 2 ? fill(t.ratTriple, { n: result.count, abx: abxShort }) :
+    result.count === 1 ? t.ratWatch : t.ratNormal;
+  const topSites = [...mapSites].sort((a, b) => b.score - a.score).slice(0, 3);
+  const priorityCount = mapSites.filter((s) => s.tier.level >= 2).length;
+  const watchCount = mapSites.filter((s) => s.tier.level === 1).length;
 
   // ---------- Demo turu ----------
   const steps = t.demoSteps;
@@ -380,23 +417,40 @@ export default function App() {
   const exportJson = () => {
     if (!site || !result) return;
     const data = {
-      exportedAt: new Date().toISOString(), site: site.name, scenario, scrubDay,
-      date: dates[scrubDay]?.toISOString(), tier: result.tier.level, count: result.count,
-      checks: result.checks.map((c) => ({ key: c.key, high: c.hi, last7: c.val })),
-      lagSupplyToWastewater: { bestLagDays: result.sBest.lag, r: result.sBest.r },
-      events: eventsFull?.events || [],
+      exportedAt: new Date().toISOString(), site: site.name, siteId: site.id, city: site.city, kind: site.kind,
+      scenario, abxClass, abxGene: t.abxGenes?.[abxClass] || null,
+      scrubDay, date: dates[scrubDay]?.toISOString(), viewedDayIsToday: scrubDay === DAYS - 1,
+      visible, activeLayers: activeCount, showBlind,
+      tier: result.tier.level, tierLabel: result.tier.labelKey, count: result.count, denom: result.denom, score: result.score,
+      checks: result.checks.map((c) => ({ key: c.key, high: c.hi, last7: c.val, pct: c.pct, active: visible[c.key] !== false })),
+      coverage, rainSource: seriesFull?.rainSourceKey || null, rainLast7: result.rainLast7,
+      lagSupplyToWastewater: { bestLagDays: result.sBest.lag, r: result.sBest.r, closeLags: result.sClose },
+      lagWastewaterToLab: { bestLagDays: result.lBest.lag, r: result.lBest.r },
+      alignmentProof: proof ? {
+        rSameDay: proof.r0, rBest: proof.rBest, bestLag: proof.lag, closeLags: proof.close,
+        overlapWindow: proof.bestRun, tripleWindow: proof.bestRun3, peakSpreadDays: proof.spread,
+      } : null,
+      manual: manualMode && manualCalc ? { score: manualCalc.score, components: manualCalc.comps, remainingTrace: manualCalc.remaining } : null,
+      topSites: topSites.map((s) => ({ id: s.id, name: s.name, city: s.city, score: s.score, tier: s.tier.level })),
+      prioritySiteCount: priorityCount, watchSiteCount: watchCount, totalSites: sites.length,
+      peers: { live: peers.live, turkeyPresent: peers.turkeyPresent },
+      events: eventsFull?.events || [], earlyGainDays: eventsFull?.gain ?? null,
+      note: "Sentetik simülasyon + gerçek OSM/Open-Meteo/WHO katmanları; skor mutlak risk değildir.",
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url; a.download = `biosignal-${site.id}-${scenario}.json`; a.click();
     URL.revokeObjectURL(url);
+    showToast(t.toastJson);
   };
   const resetAll = () => {
     localStorage.removeItem("biosignal-state");
     setSelectedId(191095491); setScenario("supply");
     setVisible({ supply: true, wastewater: true, lab: true });
-    setShowBlind(false); setManualMode(false); setManual(null); setScrubDay(DAYS - 1); setPopup(null); setDemoStep(null);
+    setShowBlind(false); setManualMode(false); setManualBySite({}); setAbxClass("fluoro");
+    setScrubDay(DAYS - 1); setPopup(null); setDemoStep(null);
+    showToast(t.toastReset);
   };
 
   const osmMsgText = osmMsg?.key === "refreshing" ? t.refreshing
@@ -427,21 +481,36 @@ export default function App() {
       {view === "sources" && <SourcesPage t={t} peers={peers} />}
 
       {view === "analysis" && site && series && result && (
+       <>
+        <section className="kpi-ribbon" aria-label="Özet">
+          <span><b>{sites.length}</b> {t.kpiSites}<span className="kpi-sep"> · </span></span>
+          <span><b style={{ color: priorityCount ? "#b42318" : undefined }}>{priorityCount}</b> {t.kpiPriority}{watchCount > 0 && <> · +{watchCount} {t.kpiWatch}</>}<span className="kpi-sep"> · </span></span>
+          <span><b>{result.score}</b>/100 {t[result.tier.labelKey]}<span className="kpi-sep"> · </span></span>
+          <span><b>{activeCount}/3</b> {activeCount === 3 ? t.kpiLayersFull : activeCount === 2 ? t.kpiLayersPartial : t.kpiLayersSingle}<span className="kpi-sep"> · </span></span>
+          <span className="badge">{t.kanonPill}</span>
+          <span>{scrubDay === DAYS - 1 ? t.kpiLive : `${fmtDay(dates[scrubDay])} • ${t.kpiPast}`}</span>
+          <span className="kpi-quick"><span className="muted">{t.quickTitle}:</span>
+            {topSites.map((s) => (
+              <button key={s.id} className="kpi-chip" onClick={() => setSelectedId(s.id)} title={s.name}>{s.city || s.name.split(" ")[0]} · {s.score}</button>
+            ))}
+          </span>
+        </section>
         <div className="shell">
           <div className="col-left">
             <section className={"panel map-panel" + hl("map")}>
               <div className="map-head">
                 <h2>{t.mapTitle}</h2>
                 <div style={{ display: "flex", gap: 6 }}>
-                  <button className="btn" aria-pressed={showBlind} onClick={() => setShowBlind((v) => !v)}>{t.blindToggle}</button>
+                  <button className="btn" aria-pressed={showBlind} onClick={() => { const nv = !showBlind; setShowBlind(nv); if (nv) showToast(t.toastBlindOn); }}>{t.blindToggle}</button>
                   <button className="btn" onClick={refreshOsm}>{t.refreshList}</button>
                 </div>
               </div>
               <MapView sites={mapSites} selectedId={site.id} onSelect={setSelectedId} lang={lang} blinds={blinds} showBlind={showBlind} />
               <div className="map-legend">
-                <span><i style={{ background: "#6b726d" }} />{t.scoreNormal}</span>
-                <span><i style={{ background: "#b45309" }} />{t.scoreWatch}</span>
-                <span><i style={{ background: "#7a1f16" }} />{t.scoreHigh}</span>
+                <span><i style={{ background: "#6b726d" }} />{t.legendNormal}</span>
+                <span><i style={{ background: "#b45309" }} />{t.legendSingle}</span>
+                <span><i style={{ background: "#b42318" }} />{t.legendOften}</span>
+                <span><i style={{ background: "#7a1f16" }} />{t.legendFirst}</span>
                 {showBlind && <span><i className="lg-blind" />{t.blindToggle}</span>}
                 <span style={{ marginLeft: "auto" }}>{sitesOriginKey === "live" ? t.liveOsm : t.embeddedOsm}</span>
               </div>
@@ -469,15 +538,22 @@ export default function App() {
               <div className="scenario-bar" role="group" aria-label="Scenario">
                 <span className="sb-label">{t.scenarioLabel}</span>
                 {SCENARIOS.map((s) => (
-                  <button key={s.id} className="seg" aria-pressed={scenario === s.id} onClick={() => setScenario(s.id)}>{t.scenarios[s.id].label}</button>
+                  <button key={s.id} className="seg" aria-pressed={scenario === s.id} onClick={() => { setScenario(s.id); showToast(fill(t.toastScenario, { label: t.scenarios[s.id].label })); }}>{t.scenarios[s.id].label}</button>
                 ))}
               </div>
               <p className="scenario-desc">{t.scenarios[scenario].desc} <span className="muted">{t.simNote}</span></p>
-              <div style={{ marginTop: 8 }}>
+              <div style={{ marginTop: 8, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                 <button className="btn" aria-pressed={manualMode}
-                  onClick={() => { setManualMode((v) => !v); if (manualMode) setManual(null); }}>
+                  onClick={() => setManualMode((v) => !v)}>
                   {manualMode ? t.manualOff : t.manualOn}
                 </button>
+                <label style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: 12, color: "var(--muted)" }}>
+                  {t.abxLabel}
+                  <select className="abx-select" value={abxClass} onChange={(e) => setAbxClass(e.target.value)} aria-label={t.abxLabel}>
+                    {ABX_KEYS.map((k) => <option key={k} value={k}>{t.abxClasses[k]}</option>)}
+                  </select>
+                </label>
+                <span className="muted" style={{ fontSize: 11 }}>{t.abxNote}</span>
               </div>
             </section>
 
@@ -497,7 +573,7 @@ export default function App() {
                   <div key={cfg.key} className="manual-row">
                     <span className="manual-label">{cfg.label}</span>
                     <input type="range" className="manual-input" min={cfg.min} max={cfg.max} value={manual[cfg.key]}
-                      onChange={(e) => setManual((m) => ({ ...m, [cfg.key]: +e.target.value }))} aria-label={cfg.label} />
+                      onChange={(e) => setManualBySite((m) => ({ ...m, [site.id]: { ...manual, [cfg.key]: +e.target.value } }))} aria-label={cfg.label} />
                     <span className="manual-val">{manual[cfg.key]}{cfg.suffix}</span>
                   </div>
                 ))}
@@ -538,9 +614,9 @@ export default function App() {
                   <button className="btn" onClick={() => setPopup("chart")}>{t.chartInfoBtn}</button>
                 </div>
               </div>
-              <MainChart dates={datesSliced} indexed={indexed} rain={series.rain} visible={visible}
+              <MainChart dates={datesSliced} indexed={indexed} raw={series} rain={series.rain} visible={visible}
                 rainLive={series.rainSourceKey === "live"} lang={lang}
-                labels={{ series: t.series, rainStrip: t.rainStrip, rainWord: t.rainWord, rainSimSuffix: t.rainSimSuffix, scaleNote: t.scaleNote, today: t.today }} />
+                labels={{ series: t.series, rainStrip: t.rainStrip, rainWord: t.rainWord, rainSimSuffix: t.rainSimSuffix, scaleNote: t.scaleNote, today: t.today, rawWord: t.chartRawWord }} />
             </section>
 
             <section className="panel reading-box">
@@ -583,30 +659,37 @@ export default function App() {
               <div style={{ marginTop: 10 }}>
                 <button className="btn" onClick={() => setPopup("proof")}>{t.proofBtn}</button>
                 <span className="muted" style={{ fontSize: 12, marginLeft: 8 }}>{fill(t.proofRange, {})} {Math.min(...result.sClose)}–{Math.max(...result.sClose)} {t.days}</span>
+                {proof?.bestRun3 && <span className="muted" style={{ fontSize: 12, marginLeft: 8 }}>{t.proofTriple} {fmtDay(datesSliced[proof.bestRun3.from])} – {fmtDay(datesSliced[proof.bestRun3.to])}</span>}
               </div>
             </section>
           </div>
 
           <div className="col-right">
             <section className={`panel verdict t${result.tier.level}${hl("verdict")}`}>
-              <span className="badge" style={{ marginBottom: 4 }}>{fill(t.verdictBadge, { n: result.count })}</span>
+              <span className="badge" style={{ marginBottom: 4 }}>{fill(t.verdictBadge, { n: result.count, d: result.denom })}</span>
               <h2>{t[result.tier.labelKey]}</h2>
+              <div className="score-line"><b>{result.score}</b><span>/100</span><span>{t.scoreNote}</span></div>
               <p className="lead">
                 {t.lead}
                 {result.rainLast7 > 12 && <> {t.leadRain}</>}
               </p>
               <ul className="check-list">
-                {result.checks.map((c) => (
+                {result.activeChecks.map((c) => (
                   <li key={c.key}>
                     <span className={`check-ic ${c.hi ? "yes" : "no"}`}>{c.hi ? "✓" : "–"}</span>
                     <span>
                       <span className="c-dot" style={{ background: COLORS[c.key] }} /><b>{t.series[c.key]}</b>
-                      <span className="why">{fill(c.hi ? t.checkHi : t.checkNormal, { val: Math.round(c.val) })}</span>
+                      <span className="why">{fill(c.hi ? t.checkHi : t.checkNormal, { val: Math.round(c.val) })} · {c.pct}/100 {t.pctWord}</span>
                     </span>
                   </li>
                 ))}
               </ul>
+              {result.denom < 3 && <div className="rule-note">{fill(t.missingLayer, { n: 3 - result.denom, a: result.denom, d: 3 })}</div>}
               <div className="rule-note">{t.ruleNote}</div>
+              <div className="not-proven">
+                <b>{t.ratTitle}</b>
+                {rationale}
+              </div>
               <div className="not-proven">
                 <b>{t.notProvenTitle}</b>
                 {t.notes[scenario]}
@@ -646,6 +729,7 @@ export default function App() {
             </section>
           </div>
         </div>
+       </>
       )}
 
       {/* ---------- Demo turu kartı ---------- */}
@@ -684,6 +768,8 @@ export default function App() {
           <p>{t.proofLag} <b>{proof.lag} {t.days}</b></p>
           <p>{t.proofRange} <b>{Math.min(...proof.close)}–{Math.max(...proof.close)} {t.proofDays}</b></p>
           <p>{t.proofWindow} {proof.bestRun ? `${fmtDay(datesSliced[proof.bestRun.from])} – ${fmtDay(datesSliced[proof.bestRun.to])}` : "—"}</p>
+          <p>{t.proofTriple} {proof.bestRun3 ? `${fmtDay(datesSliced[proof.bestRun3.from])} – ${fmtDay(datesSliced[proof.bestRun3.to])}` : "—"}</p>
+          <p>{fill(t.proofSpread, { n: proof.spread })}</p>
           <p>{fill(t.proofOnsets, { d1: fmtDay(datesSliced[proof.d1]), d2: fmtDay(datesSliced[proof.d2]), d3: fmtDay(datesSliced[proof.d3]) })}</p>
           <p className="muted">{t.proofNote}</p>
         </Popup>
@@ -712,7 +798,7 @@ export default function App() {
             {result.checks.map((c) => (
               <li key={c.key}>
                 <span className={`check-ic ${c.hi ? "yes" : "no"}`}>{c.hi ? "✓" : "–"}</span>
-                <span><span className="c-dot" style={{ background: COLORS[c.key] }} /><b>{t.series[c.key]}:</b> {c.hi ? t.looHi : t.looNormal}</span>
+                <span><span className="c-dot" style={{ background: COLORS[c.key] }} /><b>{t.series[c.key]}:</b> <b>{c.pct}/100</b> {t.pctWord} — {c.hi ? t.looHi : t.looNormal}</span>
               </li>
             ))}
           </ul>
@@ -757,6 +843,9 @@ export default function App() {
           )}
           <p className="panel-src">{t.country.source}</p>
         </Popup>
+      )}
+      {toastMsg && (
+        <div className="toast" role="status"><span className="tdot" />{toastMsg}</div>
       )}
     </div>
   );

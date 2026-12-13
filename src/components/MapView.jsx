@@ -61,8 +61,11 @@ export default function MapView({ sites, selectedId, onSelect, lang, blinds = []
           html: '<span class="blind-pin"></span>',
         });
         const m = L.marker([b.lat, b.lon], { icon, title: b.typeKey });
+        const det = t.blindDetails?.[b.typeKey] || {};
         m.bindPopup(
-          `<strong>${t.blindTypes[b.typeKey] || b.typeKey}</strong><br/>` +
+          `<strong>${b.code ? b.code + " · " : ""}${t.blindTypes[b.typeKey] || b.typeKey}</strong><br/>` +
+          (det.risk ? `<span style="color:#6b726d">${det.risk}</span><br/>` : "") +
+          (det.evidence ? `<span style="color:#6b726d">${det.evidence}</span><br/>` : "") +
           `<span style="color:#6b726d">${t.blindBody}</span><br/>` +
           `<span class="tag-sim">${t.sources.tagSim}</span>`,
           { closeButton: false }

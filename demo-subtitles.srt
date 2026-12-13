@@ -1,31 +1,39 @@
 1
-00:00:00,000 --> 00:00:19,000
-Antibiotic resistance left the headlines, yet it remains in our water — a hidden threat that the WHO calls an early warning signal and upcoming EU laws will soon require cities to monitor.
+00:00:02,460 --> 00:00:07,260
+Hello. Today, I'm going to talk to you about a very important problem.
 
 2
-00:00:19,000 --> 00:00:39,000
-Today, critical data sits in three separate silos: drug consumption, wastewater traces, and delayed lab gene findings, while unmonitored outlets like storm overflows, industrial links, and coastal tourism create blind spots on existing maps.
+00:00:08,320 --> 00:00:25,100
+Antibiotic resistance left the headlines, yet it remains in our water — a hidden threat that the WHO calls an early warning signal and upcoming EU laws will soon require cities to monitor.
 
 3
-00:00:39,000 --> 00:00:49,000
-BioSignal-ABX unites these three signals on one screen. Clicking any real treatment plant pin reveals its risk score, chart, and plain-language verdict, while diamond markers expose local blind spots.
+00:00:25,100 --> 00:00:44,000
+Today, this critical data sits in three separate silos: drug consumption, wastewater traces, and late lab gene findings, while unmonitored outlets like storm overflows, industrial links, and coastal tourism create blind spots on existing maps.
 
 4
-00:00:49,000 --> 00:00:53,000
-Same-day correlation is just 0.17, jumping to 0.48 when shifted by an 8-to-15-day lag — an uncertainty window we keep visible on screen.
+00:00:44,000 --> 00:00:49,220
+BioSignal-ABX unites these three signals on one screen.
 
 5
-00:00:53,000 --> 00:01:05,000
-Scrolling through time dynamically updates every metric, accounting for rainfall diluting traces or unexplained spikes when drug intake stays flat.
+00:00:50,340 --> 00:01:01,240
+Clicking any real treatment plant pin reveals its risk score, chart, and plain-language verdict, while diamond markers expose local blind spots.
 
 6
-00:01:05,000 --> 00:01:37,000
-You can also test scenarios with live sliders, jump to past events, or take the built-in jury tour.
+00:01:02,660 --> 00:01:19,500
+Because signals take time to travel through a city, same-day correlation is just 0.19, jumping to 0.58 when shifted by a 6-to-12-day lag — an uncertainty window we keep visible on screen.
 
 7
-00:01:37,000 --> 00:01:45,000
-By pairing real plant locations, weather, and WHO data with clearly labelled catchment simulations,
+00:01:19,500 --> 00:01:30,400
+Scrolling through time dynamically updates every metric, accounting for rain diluting traces or unexplained spikes when drug intake stays flat.
 
 8
-00:01:45,000 --> 00:01:54,000
+00:01:30,400 --> 00:01:40,100
+You can also test scenarios with live sliders, jump to past events, or take the built-in jury tour.
+
+9
+00:01:40,100 --> 00:01:47,700
+By pairing real plant locations, weather, and WHO data with clearly labelled catchment simulations,
+
+10
+00:01:47,700 --> 00:01:56,460
 BioSignal-ABX replaces black-box scores with transparent rules for a problem that never truly went away.

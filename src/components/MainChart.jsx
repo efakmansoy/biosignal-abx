@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 const W = 880, H = 252, M = { l: 38, r: 12, t: 10, b: 30 };
 const COLORS = { supply: "#b45309", wastewater: "#0f766e", lab: "#5b4db5" };
 
-export default function MainChart({ dates, indexed, rain, visible, rainLive, lang, labels }) {
+export default function MainChart({ dates, indexed, raw, rain, visible, rainLive, lang, labels }) {
   const locale = lang === "en" ? "en-GB" : "tr-TR";
   const fmtDate = (d) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(d);
   const SERIES = ["supply", "wastewater", "lab"].map((key) => ({ key, label: labels.series[key], color: COLORS[key] }));
@@ -54,6 +54,8 @@ export default function MainChart({ dates, indexed, rain, visible, rainLive, lan
         {SERIES.filter((s) => visible[s.key]).map((s) => (
           <path key={s.key} d={path(indexed[s.key])} fill="none" stroke={s.color} strokeWidth={2.1} strokeLinejoin="round" />
         ))}
+        {/* görülen gün imleci (kaydırıcının ucu) */}
+        <line x1={x(dates.length - 1)} x2={x(dates.length - 1)} y1={M.t} y2={y(0)} className="cursor-line" />
         {hover != null && (
           <g>
             <line x1={x(hover)} x2={x(hover)} y1={M.t} y2={y(0)} className="hover-line" />
@@ -67,7 +69,7 @@ export default function MainChart({ dates, indexed, rain, visible, rainLive, lan
         <div className="chart-tip" style={{ left: `${(x(hover) / W) * 100}%` }}>
           <strong>{fmtDate(dates[hover])}</strong>
           {SERIES.filter((s) => visible[s.key]).map((s) => (
-            <div key={s.key}><span className="tip-dot" style={{ background: s.color }} />{s.label}: <b>{Math.round(indexed[s.key][hover])}</b><span className="tip-unit">/100</span></div>
+            <div key={s.key}><span className="tip-dot" style={{ background: s.color }} />{s.label}: <b>{Math.round(indexed[s.key][hover])}</b><span className="tip-unit">/100{raw ? ` · ${labels.rawWord} ${Math.round(raw[s.key][hover])}` : ""}</span></div>
           ))}
           <div className="tip-rain">{labels.rainWord}: {rain[hover].toFixed(1)} mm {rainLive ? "" : labels.rainSimSuffix}</div>
         </div>

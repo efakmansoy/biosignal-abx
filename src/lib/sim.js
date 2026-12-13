@@ -20,7 +20,7 @@ export function mulberry32(seed) {
 export const DAYS = 90;
 
 // Metinler i18n.js'de (TR/EN); burada sadece senaryo kimlikleri durur.
-export const SCENARIOS = [{ id: "base" }, { id: "supply" }, { id: "rain" }, { id: "spike" }, { id: "arg" }];
+export const SCENARIOS = [{ id: "base" }, { id: "supply" }, { id: "flu" }, { id: "rain" }, { id: "spike" }, { id: "arg" }];
 
 const bump = (d, c, w, amp) => amp * Math.exp(-((d - c) ** 2) / (2 * w * w));
 const smooth = (arr, win = 3) =>
@@ -40,14 +40,24 @@ export function makeDates() {
   return out;
 }
 
-// scenarioId, site, rainOverride (90 günlük GERÇEK yağış dizisi ya da null)
-export function generateSeries(site, scenarioId, rainOverride) {
-  const rng = mulberry32(site.id * 97 + 12345);
+// Antibiyotik sınıfı parametreleri (SİMÜLASYON — kalibre edilmiş farmakokinetik değil;
+// her sınıfın tedarik hacmi, atık suya aktarımı ve direnç tepkisi deseni farklı modellenir).
+export const ABX_PARAMS = {
+  fluoro: { seed: 0,       supplyAmp: 58, attenMul: 1.00, labGain: 1.00, labLagAdd: 0, argAmp: 42 },
+  beta:   { seed: 7919,    supplyAmp: 74, attenMul: 0.82, labGain: 1.30, labLagAdd: 2, argAmp: 55 },
+  macro:  { seed: 104729,  supplyAmp: 44, attenMul: 0.68, labGain: 0.75, labLagAdd: 1, argAmp: 30 },
+  sulfa:  { seed: 1299709, supplyAmp: 52, attenMul: 1.18, labGain: 1.12, labLagAdd: 0, argAmp: 48 },
+};
+
+// scenarioId, site, rainOverride (90 günlük GERÇEK yağış dizisi ya da null), abxClass
+export function generateSeries(site, scenarioId, rainOverride, abxClass = "fluoro") {
+  const P = ABX_PARAMS[abxClass] || ABX_PARAMS.fluoro;
+  const rng = mulberry32(site.id * 97 + 12345 + P.seed);
   // Her tesisin "gerçek" gecikmesi farklı: sabit +4 gün YOK. (Nature Comms: değişken gecikme)
   const trueLag = 3 + Math.floor(rng() * 16); // 3..18 gün
-  const attenuation = 0.25 + rng() * 0.65;    // tedarik->deşarj aktarımı tesise göre değişir
+  const attenuation = Math.min(1.05, (0.25 + rng() * 0.65) * P.attenMul); // tedarik->deşarj aktarımı
   const phase = rng() * Math.PI * 2;
-  const labLag = 2 + Math.floor(rng() * 8);
+  const labLag = 2 + Math.floor(rng() * 8) + P.labLagAdd;
 
   // Yağış: gerçek Open-Meteo dizisi verildiyse o, yoksa tohumlu simülasyon
   let rain = [];
@@ -65,17 +75,19 @@ export function generateSeries(site, scenarioId, rainOverride) {
   // Tedarik (sistemik antibiyotik alımı, göreli birim)
   let walk = 0;
   const supply = [];
+  const supplyNoBump = []; // flu senaryosu: atık su bu yalancı-tedarikten beslenmez
   for (let d = 0; d < DAYS; d++) {
     walk += (rng() - 0.5) * 3;
     let v = 100 + 16 * Math.sin((2 * Math.PI * d) / 84 + phase) + walk * 0.35 + (rng() - 0.5) * 7;
-    if (scenarioId === "supply") v += bump(d, 70, 8, 58);
+    supplyNoBump.push(Math.max(35, v));
+    if (scenarioId === "supply" || scenarioId === "flu") v += bump(d, 70, 8, P.supplyAmp);
     supply.push(Math.max(35, v));
   }
 
   // Atık su izi: gecikmeli tedarik + bağımsız kaynaklar - yağış seyrelmesi
   const wastewater = [];
   for (let d = 0; d < DAYS; d++) {
-    const src = supply[Math.max(0, d - trueLag)];
+    const src = (scenarioId === "flu" ? supplyNoBump : supply)[Math.max(0, d - trueLag)];
     let v = 26 + attenuation * (src - 100) * 0.85 + 6 * Math.sin((2 * Math.PI * d) / 61 + phase * 2) + (rng() - 0.5) * 9;
     if (scenarioId === "spike") v += bump(d, 81, 3, 74);
     v /= 1 + rain[d] / 26; // seyrelme
@@ -88,8 +100,8 @@ export function generateSeries(site, scenarioId, rainOverride) {
   for (let d = 0; d < DAYS; d++) {
     labWalk += (rng() - 0.5) * 1.6;
     const src = wastewater[Math.max(0, d - labLag)];
-    let v = 34 + (src - 26) * 0.33 + labWalk + (rng() - 0.5) * 6;
-    if (scenarioId === "arg") v += bump(d, 77, 9, 42); // arıtma sonrası zenginleşme deseni
+    let v = 34 + (src - 26) * 0.33 * P.labGain + labWalk + (rng() - 0.5) * 6;
+    if (scenarioId === "arg") v += bump(d, 77, 9, P.argAmp); // arıtma sonrası zenginleşme deseni
     lab.push(Math.max(8, v));
   }
 
@@ -97,7 +109,7 @@ export function generateSeries(site, scenarioId, rainOverride) {
     supply: smooth(supply), wastewater: smooth(wastewater), lab: smooth(lab), rain,
     rainSourceKey: rainOverride ? "live" : "sim",
     rainSource: rainOverride ? "gerçek (Open-Meteo)" : "simülasyon",
-    trueLag, labLag, attenuation,
+    trueLag, labLag, attenuation, abxClass,
   };
 }
 
@@ -138,7 +150,7 @@ export function percentile(arr, p) {
 // Şeffaf kural tabanı (kara kutu skor yok):
 // Her katman son 7 gün ortalaması kendi geçmişinin %80'ini aştıysa işaretlenir.
 // Örnekleme önceliği = kaç katman aynı anda işaretli. Salgın iddiası YOK.
-export function analyze(series) {
+export function analyze(series, visible = { supply: true, wastewater: true, lab: true }) {
   const last7 = (arr) => arr.slice(-7).reduce((s, v) => s + v, 0) / 7;
   const keys = [
     { key: "wastewater", label: "Atık su izi", unit: "göreli birim" },
@@ -151,10 +163,13 @@ export function analyze(series) {
     const hi = val > p80;
     return { ...k, val, p80, hi, pct: Math.round((series[k.key].filter((v) => v <= val).length / series[k.key].length) * 100) };
   });
-  const count = checks.filter((c) => c.hi).length;
-  // Nokta bazlı anomali skoru (0-100): üç katmanın yüzdelik sırasının ortalaması.
+  // Katman görünürlüğü karara da yansır: kapal katman ne sayıya ne skora girer.
+  const activeChecks = checks.filter((c) => visible?.[c.key] !== false);
+  const denom = activeChecks.length;
+  const count = activeChecks.filter((c) => c.hi).length;
+  // Nokta bazlı anomali skoru (0-100): aktif katmanların yüzdelik sırasının ortalaması.
   // Eşikler: <40 normal, 40-69 izleme, >=70 yüksek öncelik.
-  const score = Math.round(checks.reduce((s, c) => s + c.pct, 0) / checks.length);
+  const score = denom ? Math.round(activeChecks.reduce((s, c) => s + c.pct, 0) / denom) : 0;
   const tier =
     count >= 3 ? { level: 3, labelKey: "tier3" } :
     count === 2 ? { level: 2, labelKey: "tier2" } :
@@ -170,7 +185,7 @@ export function analyze(series) {
   const sBest = best(sScan), lBest = best(lScan);
   const closeLags = sScan.filter((r) => r.r >= sBest.r - 0.08).map((r) => r.lag);
 
-  return { checks, count, score, tier, sScan, lScan, sBest, lBest, sClose: closeLags, rainLast7: last7(series.rain) };
+  return { checks, activeChecks, count, denom, score, tier, sScan, lScan, sBest, lBest, sClose: closeLags, rainLast7: last7(series.rain) };
 }
 
 // Tam geçmiş üzerinde olay listesi (eski prototipteki CRIT/TRIPLE/CONC/PROC/LAB/DIL

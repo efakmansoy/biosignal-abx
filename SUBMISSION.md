@@ -11,7 +11,7 @@ köşeli parantezleri kendin doldur.
 ## Linkler
 - GitHub deposu (public): https://github.com/efakmansoy/biosignal-abx
 - Canlı uygulama (GitHub Pages): https://efakmansoy.github.io/biosignal-abx/
-- Demo videosu (1:51, sessiz — seslendirmeyi sen eklersin): https://github.com/efakmansoy/biosignal-abx/releases/tag/demo-video (mp4: `BioSignal-ABX-demo.mp4`)
+- Demo videosu (1:58, sessiz — seslendirmeyi sen eklersin): https://github.com/efakmansoy/biosignal-abx/releases/tag/demo-video (mp4: `BioSignal-ABX-demo.mp4`)
   Not: Dosyayı yükleyip "herkese açık izleme linki" almak istersen YouTube'a "listelenmemiş" olarak da yükleyebilirsin; release linki de doğrudan oynatılabilir/dindirilebilir bir mp4'tür.
 
 ## Anahtar cümle bağlantısı (en fazla 2 cümle) — kopyala

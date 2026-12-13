@@ -19,6 +19,12 @@ export const EXTRA = {
       tourism: "Mevsimlik turizm çıkışı",
       bay: "Sığ koy çıkışı",
     },
+    blindDetails: {
+      cso: { risk: "Yağış sonrası arıtılmamış boşaltım şüphesi", evidence: "Yalnızca dolaylı bildirim; sürekli ölçüm yok" },
+      industrial: { risk: "Aralıklı endüstriyel deşarj şüphesi", evidence: "Planlı denetim kaydı yok" },
+      tourism: { risk: "Sezonluk nüfus patlaması; kışın izlemsiz", evidence: "Yalnızca izin dosyası mevcut" },
+      bay: { risk: "Alıcı ortam; yukarı akış izlemi zayıf", evidence: "Etki ölçümü yapılmıyor" },
+    },
     eventsBtn: "Geçmişte ne oldu?",
     eventLabels: {
       TRIPLE: "Üç çizgi birden yükseldi",
@@ -97,6 +103,12 @@ export const EXTRA = {
       industrial: "Old industrial outlet",
       tourism: "Seasonal tourism outlet",
       bay: "Shallow bay outlet",
+    },
+    blindDetails: {
+      cso: { risk: "Suspected untreated discharge after rain", evidence: "Indirect reports only; no continuous measurement" },
+      industrial: { risk: "Suspected intermittent industrial discharge", evidence: "No planned inspection record" },
+      tourism: { risk: "Seasonal population surge; unmonitored in winter", evidence: "Permit file only" },
+      bay: { risk: "Receiving environment; weak upstream monitoring", evidence: "No impact measurement" },
     },
     eventsBtn: "What happened in the past?",
     eventLabels: {
