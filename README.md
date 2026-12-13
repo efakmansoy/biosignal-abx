@@ -45,6 +45,10 @@ Netlify, nginx) konulabilir. Canlı veri katmanları tarayıcıdan açık API'le
 - **TR/EN dil geçişi** (üst bar; `?lang=en` parametresi de çalışır, seçim saklanır).
 - **Jüri turu:** 9 adımlık otomatik anlatımlı tur; senaryo/gün/pop-up/harita katmanlarını sırayla açar.
 - **Zaman kaydırıcısı:** harita, kartlar ve grafik seçilen güne göre yeniden hesaplanır.
+- **Nokta skorları:** haritadaki her tesiste 0–100 bileşik skor rozeti (renk = seviye).
+- **Serbest mod:** bugünün değerlerini kaydırıcılarla kurcalama; yağmur+arıtma hesabıyla canlı bileşik skor.
+- **Olay paneli:** sağ kolonda her zaman görünür geçmiş olaylar (erken kazanç hesabıyla).
+- **Senaryo okuması:** her senaryoda "bu grafikte neye bakmalı?" sade açıklama kutusu.
 - **Kör nokta katmanı:** sensörsüz çıkışlar (simülasyon) haritada elmas işaretlerle.
 - **Hizalama kanıtı pop-up'ı:** ham vs hizalı uyum + gecikme aralığı (belirsizlik korunur).
 - Pop-up'lar: grafik açıklaması, olay listesi (erken kazanç), tek-katman testi, kanıt kartı detayı, ülke tüketimi.

@@ -39,8 +39,9 @@ export default function MapView({ sites, selectedId, onSelect, lang, blinds = []
     for (const s of sites) {
       const selected = s.id === selectedId;
       const color = TIER_COLORS[Math.min(3, s.tier?.level ?? 0)];
-      const html = `<span class="pin ${selected ? "pin--sel" : ""}" style="--pin:${color}"><span class="pin-dot"></span></span>`;
-      const icon = L.divIcon({ className: "", html, iconSize: [22, 22], iconAnchor: [11, 11] });
+      const scoreTxt = Number.isFinite(s.score) ? s.score : "";
+      const html = `<span class="score-pin ${selected ? "score-pin--sel" : ""}" style="--pin:${color}"><b>${scoreTxt}</b></span>`;
+      const icon = L.divIcon({ className: "", html, iconSize: [selected ? 32 : 27, selected ? 32 : 27], iconAnchor: [selected ? 16 : 13, selected ? 16 : 13] });
       const m = L.marker([s.lat, s.lon], { icon, title: s.name });
       m.on("click", () => onSelect(s.id));
       const t = { ...(STR[lang] || STR.tr), ...(EXTRA[lang] || EXTRA.tr) };

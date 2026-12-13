@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-const W = 880, H = 300, M = { l: 38, r: 12, t: 14, b: 34 };
+const W = 880, H = 252, M = { l: 38, r: 12, t: 10, b: 30 };
 const COLORS = { supply: "#b45309", wastewater: "#0f766e", lab: "#5b4db5" };
 
 export default function MainChart({ dates, indexed, rain, visible, rainLive, lang, labels }) {
@@ -42,8 +42,8 @@ export default function MainChart({ dates, indexed, rain, visible, rainLive, lan
         ))}
         {/* yağış şeritleri */}
         {rain.map((v, i) => (
-          <rect key={i} x={x(i) - 2} y={y(0) - (v / rainMax) * 22} width={Math.max(1.6, iw / dates.length - 1.4)}
-            height={(v / rainMax) * 22} className="rain-bar" />
+          <rect key={i} x={x(i) - 2} y={y(0) - (v / rainMax) * 16} width={Math.max(1.6, iw / dates.length - 1.4)}
+            height={(v / rainMax) * 16} className="rain-bar" />
         ))}
         {/* eksen tarihleri */}
         {ticks.map((i) => (

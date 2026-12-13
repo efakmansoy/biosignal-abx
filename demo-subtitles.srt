@@ -1,0 +1,55 @@
+1
+00:00:00,000 --> 00:00:06,000
+BioSignal-ABX. One screen for three signals nobody aggregates.
+
+2
+00:00:06,000 --> 00:00:17,000
+Antibiotic resistance left the headlines — it did not leave the water. From around 2030, EU law will require large cities to monitor resistance in wastewater.
+
+3
+00:00:17,000 --> 00:00:27,000
+But the warning signs live in three different systems. Three systems — zero shared screens.
+
+4
+00:00:27,000 --> 00:00:36,000
+And some outlets have no sensor at all: storm overflows, old industrial links, seasonal tourism, shallow bays.
+
+5
+00:00:36,000 --> 00:00:40,000
+Every pin is a real treatment plant, with its own score. Click one — everything follows.
+
+6
+00:00:40,000 --> 00:00:45,000
+Diamond markers are the blind spots. Every chart explains itself in plain words.
+
+7
+00:00:45,000 --> 00:00:51,000
+Same-day matching: 0.19. Best delay: 0.58. But no exact day — similar matches span 6 to 12 days. Uncertainty stays on screen.
+
+8
+00:00:51,000 --> 00:00:56,000
+Slide back in time: map, chart and verdict recompute. Rain dilutes the trace — a falling line is not good news.
+
+9
+00:00:56,000 --> 00:00:59,000
+Sudden spike: trace up, intake flat. Cause unknown.
+
+10
+00:00:59,000 --> 00:01:07,000
+Free play: move today's sliders yourself and watch the composite score recompute live.
+
+11
+00:01:07,000 --> 00:01:09,000
+Past events sit right here; click one to jump to that day.
+
+12
+00:01:09,000 --> 00:01:17,000
+A built-in jury tour opens every feature step by step.
+
+13
+00:01:17,000 --> 00:01:29,000
+Real: plant locations, live rain, WHO data. Simulated and labelled: the catchment series. Transparent rule, no black-box score.
+
+14
+00:01:29,000 --> 00:01:35,000
+BioSignal-ABX — for the problem that left the news, but never got solved.

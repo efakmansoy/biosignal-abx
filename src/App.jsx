@@ -6,6 +6,7 @@ import { SCENARIOS, DAYS, makeDates, generateSeries, toIndex, analyze, rollingEv
 import { fetchRain90, fetchConsumptionPeers, PEERS_FALLBACK, fetchOsmSites } from "./lib/api.js";
 import { STR, fill } from "./lib/i18n.js";
 import { EXTRA } from "./lib/strings2.js";
+import { MORE } from "./lib/strings3.js";
 
 const COLORS = { supply: "#b45309", wastewater: "#0f766e", lab: "#5b4db5", rain: "#5b84a8" };
 const KIND_KEYS = {
@@ -155,7 +156,7 @@ export default function App() {
     const q = new URLSearchParams(window.location.search).get("lang");
     return q === "en" || q === "tr" ? q : localStorage.getItem("biosignal-lang") || "tr";
   });
-  const t = { ...STR[lang], ...EXTRA[lang] };
+  const t = { ...STR[lang], ...EXTRA[lang], ...MORE[lang] };
   const locale = lang === "en" ? "en-GB" : "tr-TR";
   const fmtDay = (d) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(d);
   const fmtLong = (d) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", weekday: "short" }).format(d);
@@ -184,6 +185,8 @@ export default function App() {
   const [rainCache, setRainCache] = useState({});
   const [peers, setPeers] = useState({ rows: PEERS_FALLBACK, live: false, turkeyPresent: false });
   const [popup, setPopup] = useState(null);
+  const [manualMode, setManualMode] = useState(qp.get("manual") === "1");
+  const [manual, setManual] = useState(null);
   const [demoStep, setDemoStep] = useState(null);
   const [demoAuto, setDemoAuto] = useState(true);
   const rainInflight = useRef(new Set());
@@ -197,8 +200,8 @@ export default function App() {
   }, [lang]);
 
   useEffect(() => {
-    localStorage.setItem("biosignal-state", JSON.stringify({ selectedId, scenario, visible, showBlind }));
-  }, [selectedId, scenario, visible, showBlind]);
+    localStorage.setItem("biosignal-state", JSON.stringify({ selectedId, scenario, visible, showBlind, manualMode }));
+  }, [selectedId, scenario, visible, showBlind, manualMode]);
 
   useEffect(() => {
     const ctl = new AbortController();
@@ -268,10 +271,41 @@ export default function App() {
   const result = useMemo(() => (series ? analyze(series) : null), [series]);
   const eventsFull = useMemo(() => (seriesFull ? rollingEvents(seriesFull) : null), [seriesFull]);
 
+  useEffect(() => {
+    if (manualMode && !manual && seriesFull) {
+      const last = (k) => seriesFull[k][seriesFull[k].length - 1];
+      setManual({
+        trace: Math.round(last("wastewater")), supplyDelta: 0,
+        lab: Math.round(last("lab")), rain: Math.round(last("rain")), removal: 50,
+      });
+    }
+  }, [manualMode, manual, seriesFull]);
+
+  const manualCalc = useMemo(() => {
+    if (!manualMode || !manual || !seriesFull) return null;
+    const last = (k) => seriesFull[k][seriesFull[k].length - 1];
+    const rankOf = (key, val) => Math.round((seriesFull[key].filter((v) => v <= val).length / seriesFull[key].length) * 100);
+    const supplyVal = last("supply") * (1 + manual.supplyDelta / 100);
+    const diluted = manual.trace / (1 + manual.rain / 26);
+    const remaining = diluted * (1 - manual.removal / 100);
+    const comps = {
+      wastewater: rankOf("wastewater", remaining),
+      supply: rankOf("supply", supplyVal),
+      lab: rankOf("lab", manual.lab),
+    };
+    const vis = Object.keys(comps).filter((k) => visible[k]);
+    const score = Math.round(vis.reduce((s, k) => s + comps[k], 0) / Math.max(1, vis.length));
+    return { comps, score, remaining, supplyVal, vis };
+  }, [manualMode, manual, seriesFull, visible]);
+
   const mapSites = useMemo(() => sites.map((s) => {
     const full = generateSeries(s, scenario, rainCache[s.id] || null);
-    return { ...s, tier: analyze(sliceSeries(full, scrubDay)).tier };
-  }), [sites, scenario, rainCache, scrubDay]);
+    const a = analyze(sliceSeries(full, scrubDay));
+    const isManualSite = manualMode && manualCalc && s.id === site?.id;
+    const score = isManualSite ? manualCalc.score : a.score;
+    const level = score >= 70 ? 3 : score >= 40 ? 1 : 0;
+    return { ...s, score, tier: { level, labelKey: level === 3 ? "tier3" : level === 1 ? "tier1" : "tier0" } };
+  }), [sites, scenario, rainCache, scrubDay, manualMode, manualCalc, site?.id]);
 
   const blinds = useMemo(() => {
     const byId = new Map([...SITES, ...sites].map((s) => [s.id, s]));
@@ -362,7 +396,7 @@ export default function App() {
     localStorage.removeItem("biosignal-state");
     setSelectedId(191095491); setScenario("supply");
     setVisible({ supply: true, wastewater: true, lab: true });
-    setShowBlind(false); setScrubDay(DAYS - 1); setPopup(null); setDemoStep(null);
+    setShowBlind(false); setManualMode(false); setManual(null); setScrubDay(DAYS - 1); setPopup(null); setDemoStep(null);
   };
 
   const osmMsgText = osmMsg?.key === "refreshing" ? t.refreshing
@@ -405,10 +439,9 @@ export default function App() {
               </div>
               <MapView sites={mapSites} selectedId={site.id} onSelect={setSelectedId} lang={lang} blinds={blinds} showBlind={showBlind} />
               <div className="map-legend">
-                <span><i style={{ background: "#6b726d" }} />{t.legendNormal}</span>
-                <span><i style={{ background: "#b45309" }} />{t.legendSingle}</span>
-                <span><i style={{ background: "#b42318" }} />{t.legendOften}</span>
-                <span><i style={{ background: "#7a1f16" }} />{t.legendFirst}</span>
+                <span><i style={{ background: "#6b726d" }} />{t.scoreNormal}</span>
+                <span><i style={{ background: "#b45309" }} />{t.scoreWatch}</span>
+                <span><i style={{ background: "#7a1f16" }} />{t.scoreHigh}</span>
                 {showBlind && <span><i className="lg-blind" />{t.blindToggle}</span>}
                 <span style={{ marginLeft: "auto" }}>{sitesOriginKey === "live" ? t.liveOsm : t.embeddedOsm}</span>
               </div>
@@ -440,7 +473,57 @@ export default function App() {
                 ))}
               </div>
               <p className="scenario-desc">{t.scenarios[scenario].desc} <span className="muted">{t.simNote}</span></p>
+              <div style={{ marginTop: 8 }}>
+                <button className="btn" aria-pressed={manualMode}
+                  onClick={() => { setManualMode((v) => !v); if (manualMode) setManual(null); }}>
+                  {manualMode ? t.manualOff : t.manualOn}
+                </button>
+              </div>
             </section>
+
+            {manualMode && manual && manualCalc && (
+              <section className={"panel manual-panel" + hl("manual")}>
+                <div className="scrub-row1">
+                  <b>{t.manualTitle}</b>
+                  <span className="muted">{t.manualHint}</span>
+                </div>
+                {[
+                  { key: "trace", label: t.manualTrace, min: 0, max: 180, suffix: "" },
+                  { key: "supplyDelta", label: t.manualSupply, min: -50, max: 100, suffix: "%" },
+                  { key: "lab", label: t.manualLab, min: 0, max: 140, suffix: "" },
+                  { key: "rain", label: t.manualRain, min: 0, max: 60, suffix: " mm" },
+                  { key: "removal", label: t.manualRemoval, min: 0, max: 95, suffix: "%" },
+                ].map((cfg) => (
+                  <div key={cfg.key} className="manual-row">
+                    <span className="manual-label">{cfg.label}</span>
+                    <input type="range" className="manual-input" min={cfg.min} max={cfg.max} value={manual[cfg.key]}
+                      onChange={(e) => setManual((m) => ({ ...m, [cfg.key]: +e.target.value }))} aria-label={cfg.label} />
+                    <span className="manual-val">{manual[cfg.key]}{cfg.suffix}</span>
+                  </div>
+                ))}
+                <p className="muted" style={{ fontSize: 12, margin: "6px 0 0" }}>
+                  {t.manualFormula} {t.remainTrace}: <b>{manualCalc.remaining.toFixed(1)}</b>
+                </p>
+                <div className="manual-score">
+                  <span className="manual-score-num">{manualCalc.score}</span>
+                  <span>
+                    <b>{t.scoreWord}</b><br />
+                    <span className="muted">{manualCalc.score >= 70 ? t.scoreHigh : manualCalc.score >= 40 ? t.scoreWatch : t.scoreNormal}</span>
+                  </span>
+                  <span style={{ flex: 1 }} />
+                  <span className="manual-score-labels">
+                    {manualCalc.vis.map((k) => (
+                      <span key={k}><span className="c-dot" style={{ background: COLORS[k] }} />{t.series[k]}: {manualCalc.comps[k]}</span>
+                    ))}
+                  </span>
+                </div>
+                <div className="score-bar">
+                  {manualCalc.vis.map((k) => (
+                    <i key={k} style={{ background: COLORS[k], width: `${manualCalc.comps[k] / manualCalc.vis.length}%` }} />
+                  ))}
+                </div>
+              </section>
+            )}
 
             <section className={"panel chart-panel" + hl("chart")}>
               <div className="chart-head">
@@ -458,6 +541,13 @@ export default function App() {
               <MainChart dates={datesSliced} indexed={indexed} rain={series.rain} visible={visible}
                 rainLive={series.rainSourceKey === "live"} lang={lang}
                 labels={{ series: t.series, rainStrip: t.rainStrip, rainWord: t.rainWord, rainSimSuffix: t.rainSimSuffix, scaleNote: t.scaleNote, today: t.today }} />
+            </section>
+
+            <section className="panel reading-box">
+              <b>{t.readingTitle}</b>
+              <ul>
+                {t.reading[scenario].map((b, i) => <li key={i}>{b}</li>)}
+              </ul>
             </section>
 
             <section className={"panel scrub-panel" + hl("scrub")}>
@@ -531,6 +621,28 @@ export default function App() {
                 <button className="btn" onClick={exportJson}>{t.jsonBtn}</button>
                 <button className="btn" onClick={resetAll}>{t.resetBtn}</button>
               </div>
+            </section>
+
+            <section className="panel events-panel">
+              <h3 className="events-title">{t.eventsPanelTitle}</h3>
+              <p className="muted" style={{ fontSize: 12, margin: "2px 0 8px" }}>{t.eventsPanelHint}</p>
+              {eventsFull && eventsFull.gain != null && eventsFull.gain > 0
+                ? <p className="gain-line"><b>{fill(t.gainText, { g: eventsFull.gain })}</b></p>
+                : <p className="gain-line">{t.gainNone}</p>}
+              <div className="event-list">
+                {(eventsFull?.events || []).slice(0, 6).map((e, i) => (
+                  <button key={i} className="event-row"
+                    onClick={() => { setScrubDay(Math.max(29, e.day)); setScrubPlaying(false); }}>
+                    <span className="event-code">{e.code}</span>
+                    <span className="event-date">{fmtDay(dates[e.day])}</span>
+                    <span className="event-label">{t.eventLabels[e.code]}</span>
+                    <span className="event-score" style={{ color: e.score >= 70 ? "#b42318" : e.score >= 40 ? "#b45309" : "#68706a" }}>{e.score}</span>
+                  </button>
+                ))}
+              </div>
+              {(eventsFull?.events || []).length > 6 && (
+                <button className="btn" style={{ marginTop: 8, width: "100%" }} onClick={() => setPopup("events")}>{t.eventsBtn}</button>
+              )}
             </section>
           </div>
         </div>

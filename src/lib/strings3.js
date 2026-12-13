@@ -1,0 +1,98 @@
+// Ekstra metinler: serbest (manuel) mod, senaryo okuma açıklamaları, olay paneli.
+
+export const MORE = {
+  tr: {
+    manualOn: "Serbest oyna",
+    manualOff: "Serbest modu kapat",
+    manualTitle: "Serbest mod — bugünün değerleriyle oyna",
+    manualHint: "Kaydırıcıları hareket ettir; skor anında yeniden hesaplanır. Geçmiş değişmez, sadece bugün kurcalanır.",
+    manualTrace: "Atık su izi",
+    manualSupply: "Alım değişimi (bugüne göre)",
+    manualLab: "Direnç geni",
+    manualRain: "Yağmur",
+    manualRemoval: "Arıtma giderimi",
+    manualFormula: "Hesap: önce yağmur seyreltir, sonra arıtma kalanı azaltır. Skor = üç katmanın geçmiş içindeki sırasının ortalaması (0–100).",
+    scoreWord: "Bileşik skor",
+    scoreNormal: "Normal (<40)",
+    scoreWatch: "İzleme (40–69)",
+    scoreHigh: "Yüksek öncelik (≥70)",
+    remainTrace: "Arıtma sonrası kalan iz",
+    eventsPanelTitle: "Anomali ve olaylar",
+    eventsPanelHint: "Geçmişte tetiklenen olaylar. Birine tıklayınca ekran o güne gider.",
+    readingTitle: "Bu grafikte neye bakmalı?",
+    reading: {
+      base: [
+        "Üç çizgi de sakin seyrediyor; büyük bir yükselme yok.",
+        "Arada bir çizginin oynaması tek başına anlamlı değil — üçüne birlikte bak.",
+        "Karar kartı “normal” diyorsa yapılacak bir şey yok; izlemeye devam.",
+      ],
+      supply: [
+        "Önce turuncudaki (alım) yükselmeyi bul, sonra yeşilde (iz) gecikmeli yükselmeyi ara.",
+        "İkisi de yükseliyorsa ilişki olabilir; ama biri diğerine sebep oluyor diyemeyiz.",
+        "Mor (gen) de yükselirse tablo güçlenir. Gecikmeyi aşağıdaki çubuklarda gör.",
+      ],
+      rain: [
+        "Mavi yağmur çubuklarının olduğu günlerde yeşil çizginin düştüğünü gör.",
+        "Bu düşüş kirliliğin azaldığını göstermez; su seyrelmiştir (yalancı negatif).",
+        "Yağmur durunca çizginin toparlanıp toparlanmadığına bak.",
+      ],
+      spike: [
+        "Yeşilde ani sivri bir yükseliş var; turuncu yatay. Alım artmamış.",
+        "Sebebi halkın ilacı değil: kaçak bağlantı, fabrika çıkışı ya da ölçüm hatası olabilir.",
+        "Mor genin peşinden gelip gelmediğine bak; gelirse iz doğrulama ister.",
+      ],
+      arg: [
+        "Yeşil (iz) düşükken mor (gen) yükseliyor: çizgiler ayrışıyor.",
+        "“İlaç azaldı, sorun yok” deme — gen arıtma içinde çoğalıyor olabilir.",
+        "Bu ayrışma başlı başına bir bulgudur; tekrar örnek almaya adaydır.",
+      ],
+    },
+  },
+  en: {
+    manualOn: "Free play",
+    manualOff: "Exit free play",
+    manualTitle: "Free play — play with today's values",
+    manualHint: "Move the sliders; the score recomputes instantly. History does not change, only today is being tinkered with.",
+    manualTrace: "Wastewater trace",
+    manualSupply: "Intake change (vs today)",
+    manualLab: "Resistance gene",
+    manualRain: "Rain",
+    manualRemoval: "Treatment removal",
+    manualFormula: "How it computes: rain dilutes first, then treatment reduces what remains. Score = average of the three layers' ranks in their own past (0–100).",
+    scoreWord: "Composite score",
+    scoreNormal: "Normal (<40)",
+    scoreWatch: "Watch (40–69)",
+    scoreHigh: "High priority (≥70)",
+    remainTrace: "Trace remaining after treatment",
+    eventsPanelTitle: "Anomalies & events",
+    eventsPanelHint: "Events triggered in the past. Click one to jump to that day.",
+    readingTitle: "What to look for in this chart",
+    reading: {
+      base: [
+        "All three lines follow their usual pattern; there is no big rise.",
+        "One line wobbling alone means little — look at all three together.",
+        "If the decision card says normal, there is nothing to do but keep watching.",
+      ],
+      supply: [
+        "Find the rise in orange (intake) first, then look for the delayed rise in green (trace).",
+        "If both rise, there may be a link — but we cannot say one caused the other.",
+        "If purple (gene) rises too, the picture strengthens. See the delay bars below.",
+      ],
+      rain: [
+        "Notice the green line dropping on days with blue rain bars.",
+        "That drop does not mean pollution fell; the water was diluted (false negative).",
+        "Watch whether the line recovers once the rain stops.",
+      ],
+      spike: [
+        "There is a sudden sharp rise in green; orange is flat. Intake did not rise.",
+        "The cause is not public drug use: it could be an illegal connection, a factory outlet, or an error.",
+        "Check whether purple follows; if it does, the trace needs verification.",
+      ],
+      arg: [
+        "Purple (gene) rises while green (trace) stays low: the lines diverge.",
+        "Do not say “drug is down, no problem” — genes may multiply inside treatment.",
+        "This divergence is itself a finding and a candidate for re-sampling.",
+      ],
+    },
+  },
+};

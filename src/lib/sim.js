@@ -152,6 +152,9 @@ export function analyze(series) {
     return { ...k, val, p80, hi, pct: Math.round((series[k.key].filter((v) => v <= val).length / series[k.key].length) * 100) };
   });
   const count = checks.filter((c) => c.hi).length;
+  // Nokta bazlı anomali skoru (0-100): üç katmanın yüzdelik sırasının ortalaması.
+  // Eşikler: <40 normal, 40-69 izleme, >=70 yüksek öncelik.
+  const score = Math.round(checks.reduce((s, c) => s + c.pct, 0) / checks.length);
   const tier =
     count >= 3 ? { level: 3, labelKey: "tier3" } :
     count === 2 ? { level: 2, labelKey: "tier2" } :
@@ -167,7 +170,7 @@ export function analyze(series) {
   const sBest = best(sScan), lBest = best(lScan);
   const closeLags = sScan.filter((r) => r.r >= sBest.r - 0.08).map((r) => r.lag);
 
-  return { checks, count, tier, sScan, lScan, sBest, lBest, sClose: closeLags, rainLast7: last7(series.rain) };
+  return { checks, count, score, tier, sScan, lScan, sBest, lBest, sClose: closeLags, rainLast7: last7(series.rain) };
 }
 
 // Tam geçmiş üzerinde olay listesi (eski prototipteki CRIT/TRIPLE/CONC/PROC/LAB/DIL
@@ -184,19 +187,26 @@ export function rollingEvents(series) {
   const events = [];
   let prevCount = 0, prevHi = {}, lastDil = -99;
   let firstComposite = null, firstSingle90 = null;
+  const pctAt = (key, d) => {
+    const hist = series[key].slice(0, Math.max(14, d - 6));
+    const v = last7mean(series[key], d);
+    return (hist.filter((x) => x <= v).length / hist.length) * 100;
+  };
+  const scoreAt = (d) => Math.round(keys.reduce((s, k) => s + pctAt(k, d), 0) / keys.length);
   for (let d = 20; d < n; d++) {
     const hi = {};
     for (const k of keys) hi[k] = hiAt(k, d, 0.8);
     const count = keys.filter((k) => hi[k]).length;
+    const dayScore = scoreAt(d);
     if (count >= 2 && firstComposite == null) firstComposite = d;
     if (firstSingle90 == null && keys.some((k) => hiAt(k, d, 0.9))) firstSingle90 = d;
-    if (count === 3 && prevCount < 3) events.push({ day: d, code: "TRIPLE" });
-    else if (count >= 2 && prevCount < 2) events.push({ day: d, code: "OVERLAP" });
-    if (hi.wastewater && !prevHi.wastewater) events.push({ day: d, code: "CONC" });
-    if (hi.lab && !prevHi.lab) events.push({ day: d, code: "LAB" });
-    if (hi.supply && !prevHi.supply) events.push({ day: d, code: "PROC" });
+    if (count === 3 && prevCount < 3) events.push({ day: d, code: "TRIPLE", score: dayScore });
+    else if (count >= 2 && prevCount < 2) events.push({ day: d, code: "OVERLAP", score: dayScore });
+    if (hi.wastewater && !prevHi.wastewater) events.push({ day: d, code: "CONC", score: dayScore });
+    if (hi.lab && !prevHi.lab) events.push({ day: d, code: "LAB", score: dayScore });
+    if (hi.supply && !prevHi.supply) events.push({ day: d, code: "PROC", score: dayScore });
     if (series.rain[d] > 25 && d >= 7 && series.wastewater[d] < series.wastewater[d - 7] * 0.85 && d - lastDil > 10) {
-      events.push({ day: d, code: "DIL" }); lastDil = d;
+      events.push({ day: d, code: "DIL", score: dayScore }); lastDil = d;
     }
     prevCount = count; prevHi = hi;
   }
