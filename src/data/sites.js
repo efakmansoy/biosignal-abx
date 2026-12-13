@@ -1,0 +1,31 @@
+// Tesis listesi: OpenStreetMap'ten (ODbL) 13.12.2026'da çekilmiş gerçek
+// "wastewater_plant" kayıtlarının içinden büyük/isimli olanların seçkisidir.
+// "OSM'den yenile" düğmesi canlı sorguyu dener; olmazsa bu liste kullanılır.
+export const SITES = [
+  { id: 226371951, name: "Tatlar Atıksu Arıtma Tesisi", city: "Ankara", operator: "ASKİ", lat: 39.8976419, lon: 32.458261, kind: "evsel" },
+  { id: 191095491, name: "Paşaköy İleri Biyolojik Atıksu Arıtma Tesisi", city: "İstanbul", operator: "İSKİ", lat: 41.0067706, lon: 29.2826764, kind: "evsel" },
+  { id: 467596296, name: "Büyükçekmece Atıksu Arıtma Tesisi", city: "İstanbul", operator: "İSKİ", lat: 41.0461921, lon: 28.5540031, kind: "evsel" },
+  { id: 14222009894, name: "Kurnaköy Biyolojik Atıksu Arıtma Tesisi", city: "İstanbul", operator: "İSKİ", lat: 41.2086048, lon: 29.3575341, kind: "evsel" },
+  { id: 187706599, name: "Çiğli İleri Biyolojik Atıksu Arıtma Tesisi", city: "İzmir", operator: "İZSU", lat: 38.4810221, lon: 27.0003624, kind: "evsel" },
+  { id: 408152014, name: "Güneybatı İleri Biyolojik Atıksu Arıtma Tesisi", city: "İzmir", operator: "İZSU", lat: 38.3857768, lon: 26.9461319, kind: "evsel" },
+  { id: 178315490, name: "Urla İleri Biyolojik Atıksu Arıtma Tesisi", city: "İzmir", operator: "İZSU", lat: 38.3516616, lon: 26.7811499, kind: "evsel" },
+  { id: 219071769, name: "Bursa Batı Atıksu Arıtma Tesisi", city: "Bursa", operator: "BUSKİ", lat: 40.238824, lon: 28.9166473, kind: "evsel" },
+  { id: 430030370, name: "Bursa Doğu Atıksu Arıtma Tesisi", city: "Bursa", operator: "BUSKİ", lat: 40.2316268, lon: 29.0823652, kind: "evsel" },
+  { id: 308850327, name: "Konya Atıksu Arıtma Tesisleri", city: "Konya", operator: "KOSKİ", lat: 37.8863303, lon: 32.5818701, kind: "evsel" },
+  { id: 129560283, name: "Diyarbakır İleri Biyolojik Atıksu Arıtma Tesisi", city: "Diyarbakır", operator: "", lat: 37.8491996, lon: 40.2420931, kind: "evsel" },
+  { id: 312979465, name: "Lara Atıksu Arıtma Tesisi", city: "Antalya", operator: "ASAT", lat: 36.8591542, lon: 30.8498345, kind: "evsel · yaz nüfusu" },
+  { id: 190492447, name: "MESKİ Atıksu Arıtma Santrali", city: "Mersin", operator: "MESKİ", lat: 36.8106253, lon: 34.7099229, kind: "evsel" },
+  { id: 12411922592, name: "Silifke Atıksu Arıtma Tesisi", city: "Mersin / Silifke", operator: "", lat: 36.3750299, lon: 33.9568923, kind: "evsel" },
+  { id: 117631436, name: "Marmaris Atıksu Arıtma Tesisi", city: "Muğla / Marmaris", operator: "MASKİ", lat: 36.8551389, lon: 28.2902319, kind: "evsel · yaz nüfusu" },
+  { id: 186752130, name: "Fethiye Atıksu Arıtma Tesisi", city: "Muğla / Fethiye", operator: "MUSKİ", lat: 36.6679301, lon: 29.1338636, kind: "evsel · yaz nüfusu" },
+  { id: 371988197, name: "Çorlu Evsel Atıksu Arıtma Tesisi", city: "Tekirdağ / Çorlu", operator: "", lat: 41.076115, lon: 27.7683534, kind: "evsel + sanayi karışık" },
+  { id: 180673012, name: "Çerkezköy OSB Endüstriyel Atıksu Arıtma Tesisi", city: "Tekirdağ / Çerkezköy", operator: "", lat: 41.2594022, lon: 27.9193935, kind: "endüstriyel" },
+  { id: 215445492, name: "SASKİ Kanalizasyon Arıtma Tesisi", city: "Sakarya", operator: "SASKİ", lat: 40.8480962, lon: 30.3281866, kind: "evsel" },
+  { id: 190116084, name: "Düzce Belediyesi Atık Su Tesisleri", city: "Düzce", operator: "", lat: 40.8376244, lon: 31.1109826, kind: "evsel" },
+  { id: 419564828, name: "Merkez Atık Su Arıtma Tesisi", city: "Denizli", operator: "DESKİ", lat: 37.8193923, lon: 29.0955693, kind: "evsel" },
+  { id: 188867803, name: "Bafra Atık Su Arıtma Tesisi", city: "Samsun / Bafra", operator: "", lat: 41.5813738, lon: 35.8932036, kind: "evsel" },
+  { id: 189247140, name: "Ünye Doğu Atıksu Arıtma Tesisi", city: "Ordu / Ünye", operator: "", lat: 41.1101067, lon: 37.3338746, kind: "evsel" },
+  { id: 192214852, name: "Kütahya Atıksu Arıtma Tesisi", city: "Kütahya", operator: "", lat: 39.438452, lon: 30.0232076, kind: "evsel" },
+  { id: 220321485, name: "Balıkesir Atıksu Arıtma Tesisi", city: "Balıkesir", operator: "", lat: 39.6224038, lon: 27.9512271, kind: "evsel" },
+  { id: 232144544, name: "Edremit Körfezi Biyolojik Atıksu Arıtma Tesisi", city: "Balıkesir / Edremit", operator: "", lat: 39.5636255, lon: 26.9567149, kind: "evsel · yaz nüfusu" },
+];
